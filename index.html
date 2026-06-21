@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ماريو عماد للغة العربية - التحدي الكبير</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; margin: 0; overflow: hidden; background-color: #5c94fc; user-select: none; }
+        
+        .sky { background: linear-gradient(to bottom, #5c94fc 0%, #80aefc 100%); }
+        .cloud { position: absolute; background: white; border-radius: 50px; opacity: 0.8; animation: moveCloud 40s linear infinite; }
+        
+        .ground { background: #e0a050; border-top: 10px solid #c88030; height: 100px; position: absolute; bottom: 0; width: 100%; z-index: 10; }
+        .ground::after { content: ''; position: absolute; top: 10px; left: 0; right: 0; height: 20px; background: repeating-linear-gradient(90deg, #8acc4c 0px, #8acc4c 20px, #6ab036 20px, #6ab036 40px); }
+
+        .brick { width: 140px; height: 70px; background: #c84c0c; border: 4px solid #000; box-shadow: inset 4px 4px 0 rgba(255,255,255,0.2), inset -4px -4px 0 rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: white; text-shadow: 2px 2px 0 #000; cursor: pointer; transition: transform 0.1s; text-align: center; padding: 5px; }
+        .brick:hover { transform: scale(1.05); }
+        .brick:active { transform: translateY(5px); }
+        .brick-correct { background: #4caf50; animation: pulse 0.5s; }
+        .brick-wrong { background: #f44336; animation: shake 0.5s; }
+
+        .mario { position: absolute; bottom: 100px; font-size: 60px; z-index: 20; transition: left 0.5s, bottom 0.3s; left: 50%; transform: translateX(-50%); }
+        .mario-jump { animation: jump 0.5s; }
+
+        .coin { position: absolute; font-size: 30px; z-index: 15; animation: coinUp 0.8s ease-out forwards; }
+
+        @keyframes moveCloud { from { transform: translateX(100vw); } to { transform: translateX(-200px); } }
+        @keyframes jump { 0%, 100% { bottom: 100px; } 50% { bottom: 180px; } }
+        @keyframes shake { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 10px)); } 75% { transform: translateX(calc(-50% + 10px)); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        @keyframes coinUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-150px); opacity: 0; } }
+        @keyframes floatText { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-50px); opacity: 0; } }
+
+        .float-text { position: absolute; font-weight: 900; font-size: 24px; color: #ffdf00; text-shadow: 2px 2px 0 #000; animation: floatText 1s ease-out forwards; z-index: 30; }
+        
+        .progress-bar { transition: width 0.5s ease-in-out; }
+    </style>
+</head>
+<body class="sky">
+
+    <!-- شاشة البداية -->
+    <div id="startScreen" class="fixed inset-0 flex flex-col items-center justify-center z-50 bg-indigo-900/90 text-white text-center p-4">
+        <h1 class="text-4xl md:text-6xl font-black text-yellow-400 mb-2" style="text-shadow: 4px 4px 0 #000;">مـاريـو عمـاد</h1>
+        <h2 class="text-xl md:text-3xl font-bold text-green-400 mb-8" style="text-shadow: 3px 3px 0 #000;">التحدي الكبير في اللغة العربية</h2>
+        <div class="text-6xl mb-8 animate-bounce">🧑‍🚀</div>
+        <p class="text-lg md:text-xl mb-8 max-w-md text-blue-100">120 سؤالاً متدرجاً في النحو والصرف والإملاء والمفردات. هل تستطيع الوصول للنهاية دون فقد أرواحك الثلاثة؟</p>
+        <button onclick="startGame()" class="bg-red-500 hover:bg-red-600 text-white text-2xl font-bold py-4 px-12 rounded-lg border-b-4 border-red-800 active:translate-y-1 transition-all">
+            ابدأ التحدي ▶
+        </button>
+    </div>
+
+    <!-- شاشة اللعبة -->
+    <div id="gameScreen" class="hidden w-full h-screen relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 p-4 z-40 text-white font-bold text-lg md:text-xl" style="text-shadow: 2px 2px 0 #000;">
+            <div class="flex justify-between items-center mb-2">
+                <div>المرحلة: <span id="levelText">1</span> | سؤال: <span id="qNumText">1</span>/120</div>
+                <div class="flex items-center gap-2">🪙 <span id="scoreText">0</span></div>
+                <div id="livesText" class="text-2xl">❤️❤️❤️</div>
+            </div>
+            <div class="w-full bg-black/50 rounded-full h-4 border-2 border-black">
+                <div id="progressBar" class="bg-green-500 h-full rounded-full progress-bar" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <div class="absolute top-24 left-1/2 transform -translate-x-1/2 z-30 text-center w-full px-4">
+            <div class="bg-white/90 border-4 border-black rounded-xl p-4 inline-block shadow-xl max-w-2xl">
+                <h3 id="questionText" class="text-xl md:text-2xl font-extrabold text-indigo-800">السؤال هنا</h3>
+            </div>
+        </div>
+
+        <div id="mario" class="mario">🧑‍🚀</div>
+
+        <div id="bricksContainer" class="absolute bottom-40 left-1/2 transform -translate-x-1/2 w-full max-w-4xl flex justify-center flex-wrap gap-4 z-20 px-4"></div>
+
+        <div class="cloud" style="width: 100px; height: 40px; top: 15%; animation-duration: 45s;"></div>
+        <div class="cloud" style="width: 140px; height: 50px; top: 30%; animation-duration: 60s; animation-delay: -10s;"></div>
+        <div class="ground"></div>
+    </div>
+
+    <!-- شاشة النهاية -->
+    <div id="endScreen" class="hidden fixed inset-0 flex flex-col items-center justify-center z-50 bg-black/80 text-white text-center p-4">
+        <h2 id="endTitle" class="text-5xl font-black text-yellow-400 mb-4">أحسنت!</h2>
+        <p id="endText" class="text-2xl mb-8 text-blue-100"></p>
+        <div class="text-7xl mb-8" id="endIcon">🏆</div>
+        <button onclick="resetGame()" class="bg-green-500 hover:bg-green-600 text-white text-xl font-bold py-3 px-10 rounded-lg border-b-4 border-green-800 active:translate-y-1 transition-all">
+            العب مرة أخرى 🔄
+        </button>
+    </div>
+
+    <script>
+        // ====== بنك الأسئلة الضخم (120 سؤال) ======
+        const questionBank = [
+            // --- المستوى 1: المفردات والمتضادات (20 سؤال) ---
+            { q: 'ما ضد كلمة "النور"؟', o: ["الظلام", "الضياء", "الشمس", "الإشراق"], a: "الظلام" },
+            { q: 'ما ضد كلمة "البخل"؟', o: ["الكرم", "الفقر", "الجشع", "الحسد"], a: "الكرم" },
+            { q: 'ما ضد كلمة "الصدق"؟', o: ["الكذب", "الوفاء", "الخيانة", "الخطأ"], a: "الكذب" },
+            { q: 'ما ضد كلمة "النصر"؟', o: ["الهزيمة", "السلام", "القتال", "الصلح"], a: "الهزيمة" },
+            { q: 'ما ضد كلمة "الفرح"؟', o: ["الحزن", "السرور", "الغضب", "الضحك"], a: "الحزن" },
+            { q: 'ما ضد كلمة "الغنى"؟', o: ["الفقر", "الثروة", "المال", "السعة"], a: "الفقر" },
+            { q: 'ما ضد كلمة "الصعود"؟', o: ["الهبوط", "النزول", "الوقوف", "الركض"], a: "الهبوط" },
+            { q: 'ما ضد كلمة "القوة"؟', o: ["الضعف", "الصلابة", "العنف", "اللين"], a: "الضعف" },
+            { q: 'ما ضد كلمة "التقدم"؟', o: ["التأخر", "النجاح", "الركود", "البقاء"], a: "التأخر" },
+            { q: 'ما ضد كلمة "البداية"؟', o: ["النهاية", "الوسط", "المنتصف", "الختام"], a: "النهاية" },
+            { q: 'ما ضد كلمة "الصيف"؟', o: ["الشتاء", "الخريف", "الربيع", "الخريف"], a: "الشتاء" },
+            { q: 'ما ضد كلمة "اليسار"؟', o: ["اليمين", "أمام", "خلف", "وسط"], a: "اليمين" },
+            { q: 'ما ضد كلمة "العمق"؟', o: ["السطحية", "القاع", "الطول", "العرض"], a: "السطحية" },
+            { q: 'ما ضد كلمة "العجز"؟', o: ["القدرة", "الضعف", "الكسل", "التعب"], a: "القدرة" },
+            { q: 'ما ضد كلمة "اليقين"؟', o: ["الشك", "العلم", "الفهم", "الإدراك"], a: "الشك" },
+            { q: 'ما ضد كلمة "الحلاوة"؟', o: ["المرارة", "الملوحة", "الحموضة", "الحرارة"], a: "المرارة" },
+            { q: 'ما ضد كلمة "السكوت"؟', o: ["الكلام", "الصمت", "الهدوء", "النوم"], a: "الكلام" },
+            { q: 'ما ضد كلمة "العقاب"؟', o: ["الثواب", "الجزاء", "السجن", "الخطيئة"], a: "الثواب" },
+            { q: 'ما ضد كلمة "الطول"؟', o: ["القصر", "العرض", "الارتفاع", "الحجم"], a: "القصر" },
+            { q: 'ما ضد كلمة "السماحة"؟', o: ["التعصب", "اللين", "العدل", "الكرم"], a: "التعصب" },
+
+            // --- المستوى 2: المترادفات (20 سؤال) ---
+            { q: 'ما مرادف كلمة "يأس"؟', o: ["قنوط", "أمل", "صبر", "رجاء"], a: "قنوط" },
+            { q: 'ما مرادف كلمة "شجاع"؟', o: ["مقدام", "جبان", "خائف", "هارب"], a: "مقدام" },
+            { q: 'ما مرادف كلمة "أسد"؟', o: ["ليث", "نمر", "ذئب", "فهد"], a: "ليث" },
+            { q: 'ما مرادف كلمة "سيف"؟', o: ["حسام", "رمح", "درع", "قوس"], a: "حسام" },
+            { q: 'ما مرادف كلمة "عدو"؟', o: ["خصم", "صديق", "حبيب", "رفيق"], a: "خصم" },
+            { q: 'ما مرادف كلمة "جميل"؟', o: ["حسن", "قبيح", "سيئ", "صغير"], a: "حسن" },
+            { q: 'ما مرادف كلمة "سريع"؟', o: ["ماطر", "بطيء", "ثقيل", "خفيف"], a: "ماطر" },
+            { q: 'ما مرادف كلمة "هدوء"؟', o: ["سكون", "ضجيج", "صوت", "حركة"], a: "سكون" },
+            { q: 'ما مرادف كلمة "بدأ"؟', o: ["شرع", "انتهى", "ختم", "أكمل"], a: "شرع" },
+            { q: 'ما مرادف كلمة "انتهى"؟', o: ["ختم", "بدأ", "ابتدأ", "أنشأ"], a: "ختم" },
+            { q: 'ما مرادف كلمة "عذاب"؟', o: ["عقاب", "ثواب", "راحة", "نعيم"], a: "عقاب" },
+            { q: 'ما مرادف كلمة "أمل"؟', o: ["رجاء", "يأس", "قنوط", "حزن"], a: "رجاء" },
+            { q: 'ما مرادف كلمة "غضب"؟', o: ["سخط", "رضا", "فرح", "سرور"], a: "سخط" },
+            { q: 'ما مرادف كلمة "عالم"؟', o: ["فقيه", "جاهل", "غبي", "أعمى"], a: "فقيه" },
+            { q: 'ما مرادف كلمة "كبير"؟', o: ["ضخم", "صغير", "حقر", "قليل"], a: "ضخم" },
+            { q: 'ما مرادف كلمة "نار"؟', o: ["لهب", "ماء", "تراب", "هواء"], a: "لهب" },
+            { q: 'ما مرادف كلمة "بحر"؟', o: ["يم", "نهر", "بئر", "عين"], a: "يم" },
+            { q: 'ما مرادف كلمة "ليل"؟', o: ["مساء", "صباح", "ظهر", "فجر"], a: "مساء" },
+            { q: 'ما مرادف كلمة "حرب"؟', o: ["قتال", "سلام", "هدنة", "صلح"], a: "قتال" },
+            { q: 'ما مرادف كلمة "سهل"؟', o: ["يسير", "صعب", "وعر", "شاق"], a: "يسير" },
+
+            // --- المستوى 3: الجموع (20 سؤال) ---
+            { q: 'ما جمع كلمة "كتاب"؟', o: ["كتب", "كتابات", "كاتبون", "أكتب"], a: "كتب" },
+            { q: 'ما جمع كلمة "قلم"؟', o: ["أقلام", "قلمان", "قلمات", "قلام"], a: "أقلام" },
+            { q: 'ما جمع كلمة "نجم"؟', o: ["نجوم", "أنجم", "نجمات", "كل ما سبق"], a: "كل ما سبق" },
+            { q: 'ما جمع كلمة "رسول"؟', o: ["رسل", "رسلون", "رسالات", "أرسلة"], a: "رسل" },
+            { q: 'ما جمع كلمة "إنسان"؟', o: ["ناس", "إناس", "أناسي", "كل ما سبق"], a: "كل ما سبق" },
+            { q: 'ما جمع كلمة "باب"؟', o: ["أبواب", "أبواب", "بوب", "أبيب"], a: "أبواب" },
+            { q: 'ما جمع كلمة "مفتاح"؟', o: ["مفاتيح", "مفتاحات", "مفاتح", "مفتاحون"], a: "مفاتيح" },
+            { q: 'ما جمع كلمة "صديق"؟', o: ["أصدقاء", "صدقاء", "صديقون", "صدائق"], a: "أصدقاء" },
+            { q: 'ما جمع كلمة "معلم"؟', o: ["معلمون", "معلمات", "معالم", "معلمين"], a: "معلمون" }, // مذكر سالم
+            { q: 'ما جمع كلمة "طالبة"؟', o: ["طالبات", "طالبون", "طلاب", "طوالبة"], a: "طالبات" },
+            { q: 'ما جمع كلمة "قاض"؟', o: ["قضاة", "قاضون", "قواض", "قاضيات"], a: "قضاة" },
+            { q: 'ما جمع كلمة "حمار"؟', o: ["حمير", "أحمرة", "حمارون", "حمارات"], a: "حمير" },
+            { q: 'ما جمع كلمة "أسد"؟', o: ["أسود", "أسدات", "أسدين", "آساد"], a: "أسود" },
+            { q: 'ما جمع كلمة "بحر"؟', o: ["بحار", "أبحر", "بحور", "بحرات"], a: "بحار" },
+            { q: 'ما جمع كلمة "جبل"؟', o: ["جبال", "أجبال", "جبلات", "جبول"], a: "جبال" },
+            { q: 'ما جمع كلمة "أخ"؟', o: ["إخوة", "إخوان", "أخون", "كل ما سبق"], a: "كل ما سبق" },
+            { q: 'ما جمع كلمة "أخت"؟', o: ["أخوات", "أختات", "آخاوات", "أختون"], a: "أخوات" },
+            { q: 'ما جمع كلمة "ابن"؟', o: ["أبناء", "بنون", "أبنات", "ابنون"], a: "أبناء" },
+            { q: 'ما جمع كلمة "عين" (للجارحة)؟', o: ["عيون", "أعين", "عينات", "عينون"], a: "عيون" },
+            { q: 'ما جمع كلمة "صاحب"؟', o: ["أصحاب", "صاحبون", "صاحبات", "صحبة"], a: "أصحاب" },
+
+            // --- المستوى 4: الإملاء (الهمزات والتاء) (20 سؤال) ---
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["فتاة", "فتأه", "فتاه", "فتائة"], a: "فتاة" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["أستاذ", "استاذ", "إستاذ", "أسطاذ"], a: "أستاذ" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["سؤال", "سؤل", "سوال", "سأل"], a: "سؤال" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["مئذنة", "ماذنة", "أذنة", "معذنة"], a: "مئذنة" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["رسالة", "رساله", "رسألة", "رسالـة"], a: "رسالة" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["ابتدأ", "إبتدأ", "أبتدأ", "ابتداء"], a: "ابتدأ" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["ائتمان", "إئتمان", "أئتمان", "ائتمان"], a: "ائتمان" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["بطلة", "بطلـة", "بطلہ", "بطله"], a: "بطلة" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["عباءة", "عباءه", "عبأءة", "عباءة"], a: "عباءة" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["تنبيه", "تنبيء", "تنبية", "تنبيه"], a: "تنبيه" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["رئاسة", "رياسة", "رأسة", "رئاسه"], a: "رئاسة" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["فئة", "فئه", "فأئة", "فية"], a: "فئة" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["مسؤول", "مسئول", "مسؤل", "مسأول"], a: "مسؤول" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["سماء", "سمأء", "سماع", "سما"], a: "سماء" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["صحيفة", "صحيفه", "صحأفة", "صحيفة"], a: "صحيفة" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["ضوء", "ضوء", "ضوأ", "ضوئ"], a: "ضوء" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["شيء", "شيئ", "شأء", "شئ"], a: "شيء" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["ملك", "مَلِك", "مْلِك", "مَلْك"], a: "مَلِك" }, // بالتشكيل
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["نظام", "نظأم", "نضم", "نطام"], a: "نظام" },
+            { q: 'أي الكلمات التالية مكتوبة بشكل صحيح؟', o: ["قارئ", "قاريء", "قارأ", "قاري"], a: "قارئ" },
+
+            // --- المستوى 5: النحو المتقدم (20 سؤال) ---
+            { q: 'حدد المبتدأ في الجملة: (الكتابُ مفيدٌ)', o: ["الكتابُ", "مفيدٌ", "لا يوجد", "ال"], a: "الكتابُ" },
+            { q: 'حدد الخبر في الجملة: (العلمُ نورٌ)', o: ["نورٌ", "العلمُ", "ال", "لا يوجد"], a: "نورٌ" },
+            { q: 'حدد الفاعل في الجملة: (نجحَ الطالبُ)', o: ["الطالبُ", "نجحَ", "لا يوجد", "ال"], a: "الطالبُ" },
+            { q: 'حدد المفعول به في الجملة: (أكل الولدُ التفاحةَ)', o: ["التفاحةَ", "الولدُ", "أكل", "ال"], a: "التفاحةَ" },
+            { q: 'ما نوع كلمة (أمسِ) في جملة (سافرت أمسِ)؟', o: ["ظرف زمان", "فعل", "اسم فاعل", "حرف جر"], a: "ظرف زمان" },
+            { q: 'ما نوع كلمة (تحت) في جملة (القط تحت الطاولة)؟', o: ["ظرف مكان", "فعل", "حرف", "اسم فاعل"], a: "ظرف مكان" },
+            { q: 'كلمة (لا) في جملة (لا تكذب) تعتبر:', o: ["نهي", "نفي", "استفهام", "نداء"], a: "نهي" },
+            { q: 'كلمة (إنّ) في جملة (إنّ المجتهدَ ناجحٌ) هي:', o: ["حرف توكيد ونصب", "حرف نفي", "فعل ماضي", "اسم"], a: "حرف توكيد ونصب" },
+            { q: 'حدد الحال في جملة (عاد الجندي منتصراً)', o: ["منتصراً", "عاد", "الجندي", "ال"], a: "منتصراً" },
+            { q: 'حدد التمييز في جملة (اشتريت رطلاً عسلاً)', o: ["عسلاً", "اشتريت", "رطلاً", "لا يوجد"], a: "عسلاً" },
+            { q: 'ما المفعول المطلق في جملة (حمدت الله حمداً)؟', o: ["حمداً", "حمدت", "الله", "لا يوجد"], a: "حمداً" },
+            { q: 'كلمة (التي) في جملة (جاءت التي سافرت) هي:', o: ["اسم موصول", "حرف جر", "فعل", "ضمير"], a: "اسم موصول" },
+            { q: 'كلمة (هذا) في جملة (هذا كتابٌ) هي:', o: ["اسم إشارة", "ضمير منفصل", "حرف", "فعل"], a: "اسم إشارة" },
+            { q: 'ما إعراب كلمة (سماءٌ) في جملة (السماءُ صافيةٌ)؟', o: ["مبتدأ مرفوع", "خبر مرفوع", "فاعل", "مفعول به"], a: "مبتدأ مرفوع" },
+            { q: 'في جملة (كسر الزجاجُ)، كلمة الزجاج:', o: ["نائب فاعل", "فاعل", "مفعول به", "مبتدأ"], a: "نائب فاعل" },
+            { q: 'ما نوع (ال) في كلمة (الرجل)؟', o: ["أل التعريف", "أل الزائدة", "أل للمضاء", "حرف"], a: "أل التعريف" },
+            { q: 'ما نوع الجملة (العلمُ نورٌ)؟', o: ["اسمية", "فعلية", "تعجبية", "شرطية"], a: "اسمية" },
+            { q: 'ما نوع الجملة (طلعت الشمسُ)؟', o: ["فعلية", "اسمية", "استفهام", "نداء"], a: "فعلية" },
+            { q: 'ما محل إعراب (العالمِ) في جملة (مررت بالعالمِ)؟', o: ["اسم مجرور", "فاعل", "مبتدأ", "مفعول به"], a: "اسم مجرور" },
+            { q: 'حدد الصفة في جملة (الرجل الكريم محبوب)', o: ["الكريم", "الرجل", "محبوب", "ال"], a: "الكريم" },
+
+            // --- المستوى 6: الصرف والأوزان (20 سؤال) ---
+            { q: 'ما مصدر الفعل (استخرج)؟', o: ["استخراج", "إستخراج", "خرج", "خروج"], a: "استخراج" },
+            { q: 'ما مضاد كلمة (يكتُب)؟', o: ["كتبَ", "يكتبُ", "اكتبْ", "كاتب"], a: "كتبَ" },
+            { q: 'ما وزن كلمة (قفز)؟', o: ["فعل", "فعيل", "فعول", "مفعول"], a: "فعل" },
+            { q: 'ما وزن كلمة (دحرج)؟', o: ["فعلل", "فعل", "مفعلل", "فعيل"], a: "فعلل" },
+            { q: 'ما أمر من فعل (لعب)؟', o: ["العبْ", "ألعبُ", "يلعبُ", "لاعب"], a: "العبْ" },
+            { q: 'ما مضارع فعل (نصر)؟', o: ["ينصرُ", "نصرَ", "أنصرُ", "منصور"], a: "ينصرُ" },
+            { q: 'الفعل (انطلق) على وزن:', o: ["انفعل", "افتعل", "تفاعل", "استفعل"], a: "انفعل" },
+            { q: 'الفعل (اقتدر) على وزن:', o: ["افتعل", "انفعل", "استفعل", "افعنلل"], a: "افتعل" },
+            { q: 'الفعل (استغفر) على وزن:', o: ["استفعل", "افتعل", "انفعل", "تفعلل"], a: "استفعل" },
+            { q: 'ما مصدر الفعل (أعان)؟', o: ["إعانة", "عون", "معونة", "عان"], a: "إعانة" },
+            { q: 'ما جمع مذكر سالم في جملة (حضر المعلمون)؟', o: ["المعلمون", "حضر", "المعلم"], a: "المعلمون" },
+            { q: 'ما جمع مؤنث سالم في الجملة (نجحت الطالبات)؟', o: ["الطالبات", "نجحت", "طالب"], a: "الطالبات" },
+            { q: 'ما نوع جموع التكسير في كلمة (أقلام)؟', o: ["تكسير", "مذكر سالم", "مؤنث سالم", "جمع تذكير"], a: "تكسير" },
+            { q: 'ما الماضي من الفعل (يستمع)؟', o: ["استمع", "يستمع", "استماع", "سامع"], a: "استمع" },
+            { q: 'ما اسم الفاعل من الفعل (كتب)؟', o: ["كاتب", "مكتب", "كتب", "كتبة"], a: "كاتب" },
+            { q: 'ما اسم المفعول من الفعل (فهم)؟', o: ["مفهوم", "فاهم", "فهيم", "فهم"], a: "مفهوم" },
+            { q: 'ما اسم الآلة من الفعل (نشر)؟', o: ["منشار", "ناشر", "منشور", "نشارة"], a: "منشار" },
+            { q: 'ما وزن كلمة (كتاب)؟', o: ["فعال", "فعل", "فعيل", "مفعول"], a: "فعال" },
+            { q: 'ما وزن كلمة (مدرسة)؟', o: ["مفعلة", "فعلة", "مفاعل", "فاعلة"], a: "مفعلة" },
+            { q: 'الصفة المشبهة من الفعل (حسن) هي:', o: ["حسن", "محسن", "محسن", "محاسن"], a: "حسن" }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let lives = 3;
+        let audioCtx = null;
+
+        // ====== مؤثرات صوتية ======
+        function playSound(type) {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            
+            if (type === 'coin') {
+                o.frequency.setValueAtTime(988, audioCtx.currentTime);
+                o.frequency.setValueAtTime(1319, audioCtx.currentTime + 0.05);
+                g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                o.start(audioCtx.currentTime); o.stop(audioCtx.currentTime + 0.2);
+            } else if (type === 'wrong') {
+                o.type = 'sawtooth';
+                o.frequency.setValueAtTime(150, audioCtx.currentTime);
+                o.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+                g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                o.start(audioCtx.currentTime); o.stop(audioCtx.currentTime + 0.3);
+            } else if (type === 'win') {
+                [523, 659, 784, 1047].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.15 + 0.3);
+                    osc.start(audioCtx.currentTime + i * 0.15); osc.stop(audioCtx.currentTime + i * 0.15 + 0.3);
+                });
+            }
+        }
+
+        // ====== خلط مصفوفة الأسئلة لتنويعها كل مرة ======
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        let shuffledQuestions = [];
+
+        // ====== بدء اللعبة ======
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            shuffledQuestions = shuffleArray([...questionBank]); // خلط الأسئلة
+            currentQuestionIndex = 0; score = 0; lives = 3;
+            updateHUD();
+            loadQuestion();
+        }
+
+        // ====== تحديث الواجهة ======
+        function updateHUD() {
+            const level = Math.floor(currentQuestionIndex / 20) + 1;
+            document.getElementById('levelText').textContent = level;
+            document.getElementById('qNumText').textContent = currentQuestionIndex + 1;
+            document.getElementById('scoreText').textContent = score;
+            
+            let livesStr = "";
+            for(let i=0; i<lives; i++) livesStr += "❤️";
+            document.getElementById('livesText').innerText = livesStr;
+            
+            let progress = (currentQuestionIndex / shuffledQuestions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        // ====== تحميل سؤال جديد ======
+        function loadQuestion() {
+            const qData = shuffledQuestions[currentQuestionIndex];
+            document.getElementById('questionText').innerText = qData.q;
+            
+            const container = document.getElementById('bricksContainer');
+            container.innerHTML = '';
+            
+            const shuffledOptions = shuffleArray([...qData.o]);
+            
+            shuffledOptions.forEach(opt => {
+                const brick = document.createElement('div');
+                brick.className = 'brick';
+                brick.innerText = opt;
+                brick.onclick = () => checkAnswer(brick, opt, qData.a);
+                container.appendChild(brick);
+            });
+        }
+
+        // ====== فحص الإجابة ======
+        function checkAnswer(element, chosen, correct) {
+            const mario = document.getElementById('mario');
+            document.querySelectorAll('.brick').forEach(b => b.onclick = null);
+
+            if (chosen === correct) {
+                element.classList.add('brick-correct');
+                playSound('coin');
+                score += 10;
+                
+                mario.classList.add('mario-jump');
+                spawnCoin(element.offsetLeft + 50, element.offsetTop);
+                showFloatText("+10", element.offsetLeft + 50, element.offsetTop);
+                
+                setTimeout(() => mario.classList.remove('mario-jump'), 500);
+            } else {
+                element.classList.add('brick-wrong');
+                playSound('wrong');
+                lives--;
+                
+                mario.style.animation = 'shake 0.5s';
+                setTimeout(() => mario.style.animation = '', 500);
+                
+                document.querySelectorAll('.brick').forEach(b => {
+                    if (b.innerText == correct) b.classList.add('brick-correct');
+                });
+            }
+
+            updateHUD();
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (lives <= 0) {
+                    gameOver(false);
+                } else if (currentQuestionIndex >= shuffledQuestions.length) {
+                    gameOver(true);
+                } else {
+                    // تهنئة عند إتمام كل مرحلة (20 سؤال)
+                    if (currentQuestionIndex % 20 === 0) {
+                        const level = Math.floor(currentQuestionIndex / 20) + 1;
+                        alert(`🌟 مبروك! لقد اجتزت المرحلة ${level - 1} بنجاح! استعد للمرحلة ${level} 🌟`);
+                    }
+                    loadQuestion();
+                }
+            }, 1500);
+        }
+
+        // ====== تأثيرات بصرية ======
+        function spawnCoin(x, y) {
+            const coin = document.createElement('div');
+            coin.className = 'coin';
+            coin.innerText = '🪙';
+            coin.style.left = x + 'px';
+            coin.style.top = y + 'px';
+            document.getElementById('gameScreen').appendChild(coin);
+            setTimeout(() => coin.remove(), 800);
+        }
+
+        function showFloatText(text, x, y) {
+            const txt = document.createElement('div');
+            txt.className = 'float-text';
+            txt.innerText = text;
+            txt.style.left = x + 'px';
+            txt.style.top = y + 'px';
+            document.getElementById('gameScreen').appendChild(txt);
+            setTimeout(() => txt.remove(), 1000);
+        }
+
+        // ====== نهاية اللعبة ======
+        function gameOver(won) {
+            document.getElementById('gameScreen').classList.add('hidden');
+            const endScreen = document.getElementById('endScreen');
+            const endTitle = document.getElementById('endTitle');
+            const endText = document.getElementById('endText');
+            const endIcon = document.getElementById('endIcon');
+            
+            if (won) {
+                playSound('win');
+                endTitle.innerText = "بطل اللغة العربية! 🏆";
+                endTitle.className = "text-5xl font-black text-yellow-400 mb-4";
+                endText.innerText = `لقد أكملت الـ 120 سؤالاً بنجاح! جمعت ${score} عملة ذهبية.`;
+                endIcon.innerText = "👑";
+            } else {
+                endTitle.innerText = "انتهت اللعبة!";
+                endTitle.className = "text-5xl font-black text-red-500 mb-4";
+                endText.innerText = `وصلت إلى السؤال ${currentQuestionIndex + 1} وجمعت ${score} عملة. حاول مرة أخرى لتحطيم الرقم القياسي!`;
+                endIcon.innerText = "💀";
+            }
+            
+            endScreen.classList.remove('hidden');
+        }
+
+        function resetGame() {
+            document.getElementById('endScreen').classList.add('hidden');
+            startGame();
+        }
+    </script>
+</body>
+</html>
